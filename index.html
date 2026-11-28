@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#682857">
   <title>Programa Ela - O Jogo</title>
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800&family=Fira+Code&display=swap" rel="stylesheet">
+  <link rel="manifest" href="/ProgramaEla_Womentech20262/manifest.json">
   <style>
     :root {
       --primary: #682857;
@@ -903,6 +904,15 @@
     }
 
     initNivel();
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+    navigator.serviceWorker
+        .register("/ProgramaEla_Womentech20262/sw.js", {
+          scope: "/ProgramaEla_Womentech20262/"
+        })
+        .catch((err) => console.error("SW falhou:", err));
+    });
+  }
   </script>
 </body>
 </html>
