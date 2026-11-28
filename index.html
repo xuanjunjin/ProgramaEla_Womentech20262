@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#682857">
+  <title>Programa Ela - O Jogo</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800&family=Fira+Code&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #682857;
+      --secondary: #d63384;
+      --bg: #f8f0f6;
+      --panel-bg: #ffffff;
+      --text: #2b262d;
+      --muted: #5c5361;
+      --success: #1e8e4e;
+      --danger: #c92a2a;
+      --warning: #e6a100;
+      --info: #1282a2;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Nunito', sans-serif; }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 15px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 15px;
+      max-width: 920px;
+    }
+
+    header h1 {
+      color: var(--primary);
+      font-size: 2rem;
+      line-height: 1.2;
+    }
+
+    header p {
+      color: var(--secondary);
+      font-weight: 800;
+      font-size: 1.05rem;
+      margin-top: 6px;
+    }
+
+    .game-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      max-width: 1160px;
+      width: 100%;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    /* Painel Esquerdo */
+    .left-panel {
+      flex: 1;
+      min-width: 320px;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .status-panel {
+      background: var(--panel-bg);
+      padding: 15px;
+      border-radius: 15px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.06);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .status-item { display: flex; flex-direction: column; gap: 5px; }
+
+    .status-label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .bar-bg {
+      background: #e6e0e8;
+      height: 12px;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      transition: width 0.35s ease, background-color 0.35s ease;
+    }
+
+    #barra-energia { background: var(--warning); width: 100%; }
+    #barra-fome { background: var(--danger); width: 0%; }
+    #barra-tempo { background: var(--info); width: 100%; }
+
+    /* Tabuleiro 3x2 com todos os 6 locais */
+    .game-board {
+      background: #e8dbe5;
+      border-radius: 20px;
+      padding: 14px;
+      box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.08);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(2, 1fr);
+      gap: 10px;
+      aspect-ratio: 3 / 2;
+      position: relative;
+    }
+
+    .local {
+      background: rgba(255, 255, 255, 0.85);
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: var(--primary);
+      border: 2px dashed #c7b4c3;
+      padding: 6px;
+      text-align: center;
+    }
+
+    .local .icon { font-size: 2rem; margin-bottom: 4px; }
+
+    #personagem {
+      position: absolute;
+      font-size: 2.6rem;
+      transition: top 0.5s ease-in-out, left 0.5s ease-in-out;
+      z-index: 10;
+      filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.28));
+      top: 25%;
+      left: 16.66%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+
+    .assistente-leo {
+      background: var(--panel-bg);
+      border-left: 5px solid var(--primary);
+      border-radius: 12px;
+      padding: 12px 14px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+      font-size: 0.9rem;
+      line-height: 1.4;
+      color: var(--text);
+    }
+
+    .assistente-leo strong { color: var(--primary); }
+
+    /* Painel Direito */
+    .right-panel {
+      flex: 1.25;
+      min-width: 320px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .blocos-disponiveis {
+      background: var(--panel-bg);
+      padding: 15px;
+      border-radius: 15px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.06);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .bloco-btn {
+      padding: 9px 11px;
+      border: none;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.83rem;
+      cursor: pointer;
+      color: #ffffff;
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+
+    .bloco-btn:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.06); }
+    .bloco-btn:focus-visible, button:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+    .bloco-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .bloco-btn.mover { background: var(--info); }
+    .bloco-btn.acao { background: var(--success); }
+    .bloco-btn.condicao { background: var(--secondary); }
+    .bloco-btn.loop { background: var(--warning); color: #1f1a10; }
+
+    .fila-comandos {
+      background: var(--panel-bg);
+      padding: 15px;
+      border-radius: 15px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.06);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .fila-comandos h3 { color: var(--primary); font-size: 1rem; }
+
+    .lista-script {
+      list-style: none;
+      overflow-y: auto;
+      max-height: 165px;
+      min-height: 76px;
+      border: 2px dashed #e2d8e4;
+      border-radius: 8px;
+      padding: 8px;
+    }
+
+    .lista-script li {
+      background: #faf7fb;
+      padding: 8px 10px;
+      margin-bottom: 6px;
+      border-radius: 6px;
+      font-size: 0.86rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-left: 5px solid var(--primary);
+    }
+
+    .lista-script li.ativo {
+      background: #ffeaf4;
+      border-left-color: var(--secondary);
+      font-weight: 700;
+    }
+
+    .btn-remover {
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      color: var(--danger);
+      font-size: 1rem;
+      padding: 2px 6px;
+    }
+
+    .painel-codigo {
+      background: #1e1e1e;
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      border-left: 5px solid var(--secondary);
+      height: 185px;
+    }
+
+    .abas-linguagens {
+      display: flex;
+      background: #2d2d2d;
+    }
+
+    .aba-btn {
+      background: transparent;
+      border: none;
+      color: #b5b5b5;
+      padding: 8px 15px;
+      font-family: 'Fira Code', monospace;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .aba-btn.active {
+      color: #ffffff;
+      background: #1e1e1e;
+      border-top: 2px solid var(--secondary);
+    }
+
+    .aba-btn:hover:not(.active) { background: #3b3b3b; color: #ffffff; }
+
+    .codigo-conteudo {
+      padding: 10px 12px;
+      font-family: 'Fira Code', monospace;
+      font-size: 0.8rem;
+      color: #4af626;
+      overflow-y: auto;
+      flex: 1;
+      white-space: pre-wrap;
+    }
+
+    .controles { display: flex; flex-wrap: wrap; gap: 10px; }
+
+    .btn-play {
+      flex: 1;
+      min-width: 150px;
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .btn-play:hover:not(:disabled) { background: #4a1c3e; }
+    .btn-play:disabled { background: #999; cursor: not-allowed; }
+
+    .btn-sortear {
+      background: var(--info);
+      color: #ffffff;
+      border: none;
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-sortear:hover:not(:disabled) { filter: brightness(1.08); }
+
+    .btn-reset {
+      background: #5c5361;
+      color: #ffffff;
+      border: none;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-reset:hover:not(:disabled) { background: #433c47; }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.6);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+
+    .modal-content {
+      background: #ffffff;
+      padding: 28px;
+      border-radius: 20px;
+      text-align: center;
+      max-width: 420px;
+      width: 100%;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
+    }
+
+    .modal-content h2 { font-size: 1.8rem; margin-bottom: 10px; color: var(--primary); }
+    .modal-content p { line-height: 1.45; color: var(--text); }
+
+    .modal-content button {
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 18px;
+    }
+
+    @media (max-width: 768px) {
+      .game-container { flex-direction: column; align-items: stretch; }
+      .game-board { width: 100%; max-width: 380px; margin: 0 auto; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>🧪 Programa Ela</h1>
+    <p id="missao-texto">Nível 1: Vá ao Laboratório, faça o experimento e volte para Casa.</p>
+  </header>
+
+  <div class="game-container">
+    <section class="left-panel" aria-label="Status e cenário da Dra. Ana">
+      <div class="status-panel">
+        <div class="status-item">
+          <span class="status-label">⚡ Energia <span id="val-energia">100</span></span>
+          <div class="bar-bg"><div id="barra-energia" class="bar-fill"></div></div>
+        </div>
+        <div class="status-item">
+          <span class="status-label">🍎 Fome <span id="val-fome">0</span></span>
+          <div class="bar-bg"><div id="barra-fome" class="bar-fill"></div></div>
+        </div>
+        <div class="status-item">
+          <span class="status-label">⏰ Tempo <span id="val-tempo">480</span></span>
+          <div class="bar-bg"><div id="barra-tempo" class="bar-fill"></div></div>
+        </div>
+        <div class="status-item">
+          <span class="status-label">🎯 Nível <span id="val-nivel">1</span>/3</span>
+        </div>
+      </div>
+
+      <div class="game-board" id="game-board"></div>
+
+      <div class="assistente-leo" id="leo-dica" role="status" aria-live="polite">
+        <strong>🤖 Assistente Léo:</strong> Monte os blocos na ordem certa para ajudar a Dra. Ana a cumprir o dia!
+      </div>
+    </section>
+
+    <section class="right-panel" aria-label="Área de programação">
+      <div class="blocos-disponiveis" id="paleta-blocos"></div>
+
+      <div class="fila-comandos">
+        <h3>📜 Sua Programação (Algoritmo)</h3>
+        <ul class="lista-script" id="lista-comandos"></ul>
+
+        <div class="painel-codigo">
+          <div class="abas-linguagens" role="tablist">
+            <button type="button" class="aba-btn active" onclick="mudarLinguagem('py', this)">Python</button>
+            <button type="button" class="aba-btn" onclick="mudarLinguagem('java', this)">Java</button>
+            <button type="button" class="aba-btn" onclick="mudarLinguagem('c', this)">C</button>
+          </div>
+          <pre class="codigo-conteudo" id="codigo-real"># Seus comandos aparecerão aqui...</pre>
+        </div>
+
+        <div class="controles">
+          <button type="button" class="btn-play" id="btn-iniciar" onclick="executarDia()">▶ INICIAR DIA</button>
+          <button type="button" class="btn-sortear" id="btn-sortear" onclick="sortearPosicoesMapa()">🎲 Embaralhar Mapa</button>
+          <button type="button" class="btn-reset" id="btn-limpar" onclick="limparFila()">🗑 Limpar</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-titulo">
+    <div class="modal-content">
+      <h2 id="modal-titulo">🎉 Parabéns!</h2>
+      <p id="modal-mensagem">Você completou a missão com sucesso!</p>
+      <button type="button" id="modal-btn">Avançar</button>
+    </div>
+  </div>
+
+  <script>
+    const TOTAL_NIVEIS = 3;
+    const TEMPO_INICIAL = 480;
+
+    const CATALOGO_LOCAIS = {
+      "Casa": { icon: "🏠", nomeJava: "Casa" },
+      "Laboratório": { icon: "🔬", nomeJava: "Laboratorio" },
+      "Cozinha": { icon: "🍽️", nomeJava: "Cozinha" },
+      "Academia": { icon: "🏋️", nomeJava: "Academia" },
+      "Biblioteca": { icon: "📚", nomeJava: "Biblioteca" },
+      "Parque": { icon: "🌳", nomeJava: "Parque" }
+    };
+
+    /* Coordenadas centrais de cada célula da grade 3x2 */
+    const COORDENADAS_GRADE = [
+      { top: "25%", left: "16.66%" },
+      { top: "25%", left: "50%" },
+      { top: "25%", left: "83.33%" },
+      { top: "75%", left: "16.66%" },
+      { top: "75%", left: "50%" },
+      { top: "75%", left: "83.33%" }
+    ];
+
+    let nivelAtual = 1;
+    let locaisNoMapa = Object.keys(CATALOGO_LOCAIS);
+    let posicoesAtuais = {};
+    let fila = [];
+    let rodando = false;
+    let linguagemAtual = "py";
+    let personagemEstado = {
+      local: "Casa",
+      energia: 100,
+      fome: 0,
+      tempo: TEMPO_INICIAL,
+      fezExperimento: false,
+      treinou: false,
+      pesquisou: false,
+      descansou: false
+    };
+
+    function criarBlocoMover(local) {
+      const info = CATALOGO_LOCAIS[local];
+      return {
+        tipo: "mover",
+        valor: local,
+        texto: `🚶 Mover para ${local}`,
+        classe: "mover",
+        py: `dra_ana.mover_para("${local}")`,
+        java: `draAna.moverPara("${info.nomeJava}");`,
+        c: `dra_ana_mover_para("${info.nomeJava}");`
+      };
+    }
+
+    const ACOES_ESPECIAIS = {
+      experimento: {
+        tipo: "acao",
+        valor: "Experimento",
+        texto: "🔬 Fazer Experimento",
+        classe: "acao",
+        py: "dra_ana.fazer_experimento()",
+        java: "draAna.fazerExperimento();",
+        c: "dra_ana_fazer_experimento();"
+      },
+      pesquisar: {
+        tipo: "acao",
+        valor: "Pesquisar",
+        texto: "📚 Pesquisar Artigo",
+        classe: "acao",
+        py: "dra_ana.pesquisar_artigo()",
+        java: "draAna.pesquisarArtigo();",
+        c: "dra_ana_pesquisar_artigo();"
+      },
+      descansarParque: {
+        tipo: "acao",
+        valor: "Descansar",
+        texto: "🌳 Respirar no Parque",
+        classe: "acao",
+        py: "dra_ana.descansar_parque()",
+        java: "draAna.descansarParque();",
+        c: "dra_ana_descansar_parque();"
+      },
+      seFomeComer: {
+        tipo: "condicao",
+        valor: "fome",
+        texto: "❓ Se fome > 30: Comer",
+        classe: "condicao",
+        py: "if dra_ana.fome > 30:\n    dra_ana.comer()",
+        java: "if (draAna.fome > 30) {\n    draAna.comer();\n}",
+        c: "if (dra_ana_fome > 30) {\n    dra_ana_comer();\n}"
+      },
+      enquantoEnergiaTreinar: {
+        tipo: "loop",
+        valor: "TreinarEnquantoEnergia",
+        texto: "🔁 Enquanto energia >= 40: Treinar",
+        classe: "loop",
+        py: "while dra_ana.energia >= 40:\n    dra_ana.treinar()",
+        java: "while (draAna.energia >= 40) {\n    draAna.treinar();\n}",
+        c: "while (dra_ana_energia >= 40) {\n    dra_ana_treinar();\n}"
+      }
+    };
+
+    const niveis = {
+      1: {
+        missao: "Nível 1: Vá ao Laboratório, faça o experimento e volte para Casa.",
+        dicaInicial: "Dica do Léo: Os 6 lugares mudam de posição no mapa a cada início! Encontre o Laboratório e depois volte para Casa.",
+        acoes: [
+          ACOES_ESPECIAIS.experimento,
+          ACOES_ESPECIAIS.pesquisar,
+          ACOES_ESPECIAIS.descansarParque
+        ],
+        validar: (e) => e.local === "Casa" && e.fezExperimento && e.energia > 0 && e.tempo > 0
+      },
+      2: {
+        missao: "Nível 2: Faça o experimento, vá à Cozinha e só coma se estiver com fome, depois volte para Casa.",
+        dicaInicial: "Dica do Léo: Fazer o experimento aumenta a fome! Vá à Cozinha e use 'Se fome > 30: Comer' antes de voltar para Casa.",
+        acoes: [
+          ACOES_ESPECIAIS.experimento,
+          ACOES_ESPECIAIS.seFomeComer,
+          ACOES_ESPECIAIS.pesquisar,
+          ACOES_ESPECIAIS.descansarParque
+        ],
+        validar: (e) => e.local === "Casa" && e.fezExperimento && e.fome === 0 && e.energia > 0 && e.tempo > 0
+      },
+      3: {
+        missao: "Nível 3: Faça o experimento, treine na Academia enquanto tiver energia e volte para Casa.",
+        dicaInicial: "Dica do Léo: Vá à Academia e use o laço 'Enquanto energia >= 40: Treinar' (pode passar no Parque se precisar recuperar energia!).",
+        acoes: [
+          ACOES_ESPECIAIS.experimento,
+          ACOES_ESPECIAIS.enquantoEnergiaTreinar,
+          ACOES_ESPECIAIS.seFomeComer,
+          ACOES_ESPECIAIS.descansarParque
+        ],
+        validar: (e) => e.local === "Casa" && e.fezExperimento && e.treinou && e.energia > 0 && e.tempo > 0
+      }
+    };
+
+    function embaralhar(array) {
+      const copia = [...array];
+      for (let i = copia.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copia[i], copia[j]] = [copia[j], copia[i]];
+      }
+      return copia;
+    }
+
+    function sortearPosicoesMapa() {
+      if (rodando) return;
+      locaisNoMapa = embaralhar(Object.keys(CATALOGO_LOCAIS));
+
+      posicoesAtuais = {};
+      locaisNoMapa.forEach((nome, idx) => {
+        posicoesAtuais[nome] = COORDENADAS_GRADE[idx];
+      });
+
+      renderizarTabuleiro();
+      renderizarPaleta();
+      limparFila();
+      falarLeo("Mapa embaralhado! Todos os 6 locais (incluindo Cozinha, Biblioteca e Parque) estão em novas posições.");
+    }
+
+    function renderizarTabuleiro() {
+      const board = document.getElementById("game-board");
+      board.innerHTML = "";
+
+      locaisNoMapa.forEach((nome) => {
+        const div = document.createElement("div");
+        div.className = "local";
+        div.innerHTML = `<span class="icon">${CATALOGO_LOCAIS[nome].icon}</span>${nome}`;
+        board.appendChild(div);
+      });
+
+      const personagem = document.createElement("div");
+      personagem.id = "personagem";
+      personagem.setAttribute("aria-label", "Dra. Ana");
+      personagem.textContent = "👩‍🔬";
+      board.appendChild(personagem);
+
+      moverVisual("Casa");
+    }
+
+    function renderizarPaleta() {
+      const config = niveis[nivelAtual];
+      const paleta = document.getElementById("paleta-blocos");
+      paleta.innerHTML = "";
+
+      const blocosLocais = locaisNoMapa.map((nome) => criarBlocoMover(nome));
+
+      [...blocosLocais, ...config.acoes].forEach((bloco) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `bloco-btn ${bloco.classe}`;
+        btn.textContent = bloco.texto;
+        btn.onclick = () => adicionarBloco(bloco);
+        paleta.appendChild(btn);
+      });
+    }
+
+    function falarLeo(msg) {
+      document.getElementById("leo-dica").innerHTML = `<strong>🤖 Assistente Léo:</strong> ${msg}`;
+    }
+
+    function initNivel() {
+      const config = niveis[nivelAtual];
+      document.getElementById("missao-texto").textContent = config.missao;
+      document.getElementById("val-nivel").textContent = nivelAtual;
+      sortearPosicoesMapa();
+      falarLeo(config.dicaInicial);
+    }
+
+    function mudarLinguagem(lang, btnElement) {
+      linguagemAtual = lang;
+      document.querySelectorAll(".aba-btn").forEach((btn) => btn.classList.remove("active"));
+      if (btnElement) btnElement.classList.add("active");
+      atualizarFila();
+    }
+
+    function resetarEstado() {
+      personagemEstado = {
+        local: "Casa",
+        energia: 100,
+        fome: 0,
+        tempo: TEMPO_INICIAL,
+        fezExperimento: false,
+        treinou: false,
+        pesquisou: false,
+        descansou: false
+      };
+      moverVisual("Casa");
+      atualizarStatus();
+    }
+
+    function atualizarStatus() {
+      const energia = Math.max(0, personagemEstado.energia);
+      const fome = Math.max(0, Math.min(100, personagemEstado.fome));
+      const tempo = Math.max(0, personagemEstado.tempo);
+
+      document.getElementById("val-energia").textContent = energia;
+      document.getElementById("val-fome").textContent = fome;
+      document.getElementById("val-tempo").textContent = tempo;
+
+      document.getElementById("barra-energia").style.width = `${energia}%`;
+      document.getElementById("barra-fome").style.width = `${fome}%`;
+      document.getElementById("barra-tempo").style.width = `${(tempo / TEMPO_INICIAL) * 100}%`;
+    }
+
+    function moverVisual(local) {
+      const el = document.getElementById("personagem");
+      const pos = posicoesAtuais[local] || COORDENADAS_GRADE[0];
+      if (!el || !pos) return;
+      el.style.top = pos.top;
+      el.style.left = pos.left;
+    }
+
+    function adicionarBloco(bloco) {
+      if (rodando) return;
+      fila.push(bloco);
+      atualizarFila();
+    }
+
+    function atualizarFila(indiceAtivo = -1) {
+      const lista = document.getElementById("lista-comandos");
+      lista.innerHTML = "";
+      let codigoGerado = "";
+
+      fila.forEach((bloco, index) => {
+        const li = document.createElement("li");
+        if (index === indiceAtivo) li.classList.add("ativo");
+
+        const span = document.createElement("span");
+        span.textContent = `${index + 1}. ${bloco.texto}`;
+
+        const btnRemover = document.createElement("button");
+        btnRemover.type = "button";
+        btnRemover.className = "btn-remover";
+        btnRemover.textContent = "✖";
+        btnRemover.title = "Remover comando";
+        btnRemover.disabled = rodando;
+        btnRemover.onclick = () => removerBloco(index);
+
+        li.appendChild(span);
+        li.appendChild(btnRemover);
+        lista.appendChild(li);
+
+        if (bloco[linguagemAtual]) {
+          codigoGerado += bloco[linguagemAtual] + "\n";
+        }
+      });
+
+      document.getElementById("codigo-real").textContent =
+        codigoGerado || "# Seus comandos aparecerão aqui...";
+    }
+
+    function removerBloco(index) {
+      if (rodando) return;
+      fila.splice(index, 1);
+      atualizarFila();
+    }
+
+    function limparFila() {
+      if (rodando) return;
+      fila = [];
+      atualizarFila();
+      resetarEstado();
+    }
+
+    function definirControlesBloqueados(bloqueado) {
+      document.getElementById("btn-iniciar").disabled = bloqueado;
+      document.getElementById("btn-sortear").disabled = bloqueado;
+      document.getElementById("btn-limpar").disabled = bloqueado;
+      document.querySelectorAll(".bloco-btn").forEach((b) => (b.disabled = bloqueado));
+    }
+
+    async function executarDia() {
+      if (rodando || fila.length === 0) return;
+      rodando = true;
+      definirControlesBloqueados(true);
+      document.getElementById("btn-iniciar").textContent = "⏳ Executando...";
+      resetarEstado();
+
+      let motivoErro = "";
+
+      for (let i = 0; i < fila.length; i++) {
+        atualizarFila(i);
+        const bloco = fila[i];
+        await delay(550);
+
+        if (bloco.tipo === "mover") {
+          personagemEstado.local = bloco.valor;
+          personagemEstado.tempo -= 15;
+          personagemEstado.fome += 8;
+          moverVisual(bloco.valor);
+          falarLeo(`Dra. Ana foi para ${bloco.valor}.`);
+        } else if (bloco.tipo === "acao" && bloco.valor === "Experimento") {
+          if (personagemEstado.local !== "Laboratório") {
+            motivoErro = "A Dra. Ana precisa estar no Laboratório para fazer o experimento.";
+            break;
+          }
+          personagemEstado.energia -= 25;
+          personagemEstado.tempo -= 60;
+          personagemEstado.fome += 35;
+          personagemEstado.fezExperimento = true;
+          falarLeo("Experimento concluído com sucesso!");
+        } else if (bloco.tipo === "acao" && bloco.valor === "Pesquisar") {
+          if (personagemEstado.local !== "Biblioteca") {
+            motivoErro = "A Dra. Ana precisa estar na Biblioteca para pesquisar artigos.";
+            break;
+          }
+          personagemEstado.energia -= 10;
+          personagemEstado.tempo -= 25;
+          personagemEstado.fome += 8;
+          personagemEstado.pesquisou = true;
+          falarLeo("Pesquisa realizada na Biblioteca!");
+        } else if (bloco.tipo === "acao" && bloco.valor === "Descansar") {
+          if (personagemEstado.local !== "Parque") {
+            motivoErro = "A Dra. Ana precisa estar no Parque para respirar e descansar.";
+            break;
+          }
+          personagemEstado.energia = Math.min(100, personagemEstado.energia + 20);
+          personagemEstado.tempo -= 20;
+          personagemEstado.descansou = true;
+          falarLeo("Ar fresco no Parque! Energia recuperada.");
+        } else if (bloco.tipo === "condicao" && bloco.valor === "fome") {
+          if (personagemEstado.fome > 30) {
+            if (personagemEstado.local !== "Cozinha") {
+              motivoErro = "A condição 'fome > 30' foi verdadeira, mas ela não estava na Cozinha para comer.";
+              break;
+            }
+            personagemEstado.fome = 0;
+            personagemEstado.energia = Math.min(100, personagemEstado.energia + 15);
+            personagemEstado.tempo -= 30;
+            falarLeo("Fome estava alta: Dra. Ana comeu na Cozinha e recuperou forças.");
+          } else {
+            falarLeo("Fome menor ou igual a 30: condição falsa, ela pulou comer.");
+          }
+        } else if (bloco.tipo === "loop" && bloco.valor === "TreinarEnquantoEnergia") {
+          if (personagemEstado.local !== "Academia") {
+            motivoErro = "Para usar o laço de treino, a Dra. Ana precisa estar na Academia.";
+            break;
+          }
+          let iteracoes = 0;
+          while (personagemEstado.energia >= 40 && personagemEstado.tempo > 20 && iteracoes < 5) {
+            iteracoes++;
+            personagemEstado.treinou = true;
+            personagemEstado.energia -= 20;
+            personagemEstado.tempo -= 30;
+            personagemEstado.fome += 10;
+            atualizarStatus();
+            falarLeo(`Treino #${iteracoes} concluído na Academia.`);
+            await delay(420);
+          }
+        }
+
+        atualizarStatus();
+
+        if (personagemEstado.energia <= 0) {
+          motivoErro = "A energia da Dra. Ana acabou antes de terminar o dia.";
+          break;
+        }
+        if (personagemEstado.tempo <= 0) {
+          motivoErro = "O tempo do dia acabou antes de concluir a missão.";
+          break;
+        }
+      }
+
+      await delay(400);
+      atualizarFila(-1);
+
+      if (motivoErro) {
+        falarLeo(motivoErro);
+        mostrarModal("Ops! Vamos depurar?", motivoErro, false);
+      } else if (niveis[nivelAtual].validar(personagemEstado)) {
+        falarLeo("Missão cumprida! Lógica clara e bem executada.");
+        mostrarModal(
+          "🎉 Parabéns!",
+          "Você completou a missão e viu como a lógica vira código!",
+          true
+        );
+      } else {
+        const msg = "A sequência rodou, mas faltou cumprir algum objetivo da missão (como comer na Cozinha, treinar na Academia ou voltar para Casa).";
+        falarLeo(msg);
+        mostrarModal("Quase lá!", msg, false);
+      }
+
+      rodando = false;
+      definirControlesBloqueados(false);
+      document.getElementById("btn-iniciar").textContent = "▶ INICIAR DIA";
+    }
+
+    function delay(ms) {
+      return new Promise((resolve) => setTimeout(resolve, ms));
+    }
+
+    function mostrarModal(titulo, mensagem, vitoria) {
+      const modal = document.getElementById("modal");
+      const btn = document.getElementById("modal-btn");
+      document.getElementById("modal-titulo").textContent = titulo;
+      document.getElementById("modal-mensagem").textContent = mensagem;
+
+      if (vitoria) {
+        btn.textContent = nivelAtual < TOTAL_NIVEIS ? "Próximo Nível" : "Jogar Novamente";
+        btn.onclick = () => {
+          nivelAtual = nivelAtual < TOTAL_NIVEIS ? nivelAtual + 1 : 1;
+          modal.style.display = "none";
+          initNivel();
+        };
+      } else {
+        btn.textContent = "Ajustar Sequência";
+        btn.onclick = () => {
+          modal.style.display = "none";
+          resetarEstado();
+        };
+      }
+
+      modal.style.display = "flex";
+    }
+
+    initNivel();
+  </script>
+</body>
+</html>
